@@ -7,6 +7,8 @@ C++17, без внешних зависимостей, без CUDA: **CPU (AVX2 
 - 📱 Приложение Android: [Librenox/Yingmao-Mobile](https://github.com/Librenox/Yingmao-Mobile)
 - 🤗 Веса моделей: [Librenox/Kotik-Mur-1B](https://huggingface.co/Librenox/Kotik-Mur-1B), [Librenox/Kotik-Mur-150M](https://huggingface.co/Librenox/Kotik-Mur-150M)
 - 💬 Telegram-канал: [t.me/Librenox](https://t.me/Librenox)
+- 💛 Поддержать проект: [dalink.to/librenox](https://dalink.to/librenox)
+
 
 ## Возможности
 
