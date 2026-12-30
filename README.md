@@ -3,8 +3,8 @@
 Лёгкий движок инференса **Kotik Mur** (Librenox) для собственного формата **`.mur` (MurPack)**.
 C++17, без внешних зависимостей, без CUDA: **CPU (AVX2 / AVX-512 / VNNI)** и **Vulkan** (AMD/Intel/NVIDIA).
 
-- 📦 Модели и архитектура: [Librenox/mur](https://github.com/Librenox/mur)
-- 📱 Приложение Android: [Librenox/kotik-mur](https://github.com/Librenox/kotik-mur)
+- 📦 Модели и архитектура: [Librenox/Kotik-Mur](https://github.com/Librenox/Kotik-Mur)
+- 📱 Приложение Android: [Librenox/Yingmao-Mobile](https://github.com/Librenox/Yingmao-Mobile)
 
 ## Возможности
 
@@ -48,7 +48,7 @@ curl http://127.0.0.1:8080/v1/chat/completions \
 
 Веса `.mur` (q8):
 - Mur-1B SFT v5 — https://www.kaggle.com/datasets/mrkashak/mur-1b-sft-v5-q8-mur
-- Mur-150M — см. [Librenox/mur](https://github.com/Librenox/mur)
+- Mur-150M — см. [Librenox/Kotik-Mur](https://github.com/Librenox/Kotik-Mur)
 
 ## Участие ИИ
 
@@ -57,4 +57,4 @@ curl http://127.0.0.1:8080/v1/chat/completions \
 
 ## Лицензия
 
-Код движка — **MIT** (см. `LICENSE`). Модели и веса — условия Mur (см. репозиторий [Librenox/mur](https://github.com/Librenox/mur)).
+Код движка — **MIT** (см. `LICENSE`). Модели и веса — условия Mur (см. репозиторий [Librenox/Kotik-Mur](https://github.com/Librenox/Kotik-Mur)).
