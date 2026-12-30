@@ -1,0 +1,43 @@
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer CONV { float conv[]; };
+layout(std430, binding = 1) readonly buffer AUX { float aux[]; };
+layout(std430, binding = 2) readonly buffer G { float g[]; };
+layout(std430, binding = 3) buffer STATE { float state[]; };
+layout(std430, binding = 4) writeonly buffer AO { float ao[]; };
+layout(push_constant) uniform PC { uint hd; uint qnoff; uint knoff; uint gboff; float scale; float eps; uint HD; uint pad1; } pc;
+shared float red[64];
+shared float sh_q[64];
+shared float sh_k[64];
+void main() {
+    uint h = gl_WorkGroupID.x;
+    uint d = gl_LocalInvocationID.x;
+    uint hd = pc.hd;
+    uint HD = pc.HD;
+    uint base = h * hd;
+    float qv = conv[base + d];
+    red[d] = qv * qv;
+    barrier();
+    for (uint s = 32u; s > 0u; s >>= 1u) { if (d < s) red[d] += red[d + s]; barrier(); }
+    sh_q[d] = qv * inversesqrt(red[0] / float(hd) + pc.eps) * aux[pc.qnoff + d];
+    barrier();
+    float kv = conv[HD + base + d];
+    red[d] = kv * kv;
+    barrier();
+    for (uint s = 32u; s > 0u; s >>= 1u) { if (d < s) red[d] += red[d + s]; barrier(); }
+    sh_k[d] = kv * inversesqrt(red[0] / float(hd) + pc.eps) * aux[pc.knoff + d];
+    barrier();
+    float vv = conv[2u * HD + base + d];
+    float gx = g[h] + aux[pc.gboff + h];
+    float sp = gx > 20.0 ? gx : log(1.0 + exp(gx));
+    float a = exp(-sp);
+    uint sb = h * hd * hd;
+    float o = 0.0;
+    for (uint i = 0; i < hd; i++) {
+        uint idx = sb + i * hd + d;
+        float sv = state[idx] * a + sh_k[i] * vv;
+        state[idx] = sv;
+        o += sh_q[i] * sv;
+    }
+    ao[h * hd + d] = o * pc.scale;
+}

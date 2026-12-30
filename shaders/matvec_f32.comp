@@ -1,0 +1,27 @@
+#version 450
+// GEMV f32: y[row] = dot(w[row], x). Один WG (64 потока) на строку, vec4-чтение.
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer W { vec4 w4[]; };
+layout(std430, binding = 2) readonly buffer X { vec4 x4[]; };
+layout(std430, binding = 3) writeonly buffer Y { float y[]; };
+layout(push_constant) uniform PC { uint O; uint I; uint nb; } pc;
+shared float red[64];
+
+void main() {
+    uint row = gl_WorkGroupID.x;
+    uint lane = gl_LocalInvocationID.x;
+    uint I = pc.I;
+    uint n4 = I / 4u;
+    uint base = row * n4;
+    float sum = 0.0;
+    for (uint i = lane; i < n4; i += 64u) {
+        sum += dot(w4[base + i], x4[i]);
+    }
+    red[lane] = sum;
+    barrier();
+    for (uint s = 32u; s > 0u; s >>= 1u) {
+        if (lane < s) red[lane] += red[lane + s];
+        barrier();
+    }
+    if (lane == 0u) y[row] = red[0];
+}

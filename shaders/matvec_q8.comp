@@ -1,0 +1,41 @@
+#version 450
+// GEMV q8_0: блок 32 = 8 uint (int8 подряд) + f32 scale.
+// Один WG (64 потока) на строку; поток читает uvec4 (16 весов = 16 байт) и 4 vec4 x.
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer W { uvec4 w4[]; };
+layout(std430, binding = 1) readonly buffer S { float sc[]; };
+layout(std430, binding = 2) readonly buffer X { vec4 x4[]; };
+layout(std430, binding = 3) writeonly buffer Y { float y[]; };
+layout(push_constant) uniform PC { uint O; uint I; uint nb; uint pad; } pc;
+shared float red[64];
+
+vec4 unpack4(uint word) {
+    int wi = int(word);
+    return vec4(float(wi << 24 >> 24), float(wi << 16 >> 24), float(wi << 8 >> 24), float(wi >> 24));
+}
+
+void main() {
+    uint row = gl_WorkGroupID.x;
+    uint lane = gl_LocalInvocationID.x;
+    uint nb = pc.nb;
+    uint w4n = pc.I / 16u;           // uvec4 на строку
+    uint rowbase = row * w4n;
+    uint sbase = row * nb;
+    float sum = 0.0;
+    for (uint wi = lane; wi < w4n; wi += 64u) {
+        uvec4 wv = w4[rowbase + wi];
+        vec4 x0 = x4[wi * 4u];
+        vec4 x1 = x4[wi * 4u + 1u];
+        vec4 x2 = x4[wi * 4u + 2u];
+        vec4 x3 = x4[wi * 4u + 3u];
+        vec4 a = unpack4(wv.x) * x0 + unpack4(wv.y) * x1 + unpack4(wv.z) * x2 + unpack4(wv.w) * x3;
+        sum += (a.x + a.y + a.z + a.w) * sc[sbase + (wi >> 1u)];
+    }
+    red[lane] = sum;
+    barrier();
+    for (uint s = 32u; s > 0u; s >>= 1u) {
+        if (lane < s) red[lane] += red[lane + s];
+        barrier();
+    }
+    if (lane == 0u) y[row] = red[0];
+}

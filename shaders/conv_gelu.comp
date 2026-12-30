@@ -1,0 +1,39 @@
+#version 450
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) readonly buffer QKV { float qkv[]; };
+layout(std430, binding = 1) readonly buffer AUX { float aux[]; };
+layout(std430, binding = 2) writeonly buffer CONV { float conv[]; };
+layout(std430, binding = 3) buffer TAIL { float tail[]; };
+layout(push_constant) uniform PC { uint HD; uint hd; uint k; uint cwoff; uint cboff; uint pad0; uint pad1; uint pad2; } pc;
+float gelu(float x) {
+    float z = x * 0.7071067811865475;
+    float az = abs(z);
+    float t = 1.0 / (1.0 + 0.5 * az);
+    float tau = t * exp(-az * az - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
+        t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 +
+        t * (-0.82215223 + t * 0.17087277)))))))));
+    float er = 1.0 - tau;
+    return 0.5 * x * (1.0 + sign(z) * er);
+}
+void main() {
+    uint ch = gl_GlobalInvocationID.x;
+    uint C = 3u * pc.HD;
+    if (ch >= C) return;
+    // вход conv — интерлиньяж [h][q|k|v][d] (как torch.cat([q,k,v], -1) для [B,T,H,D] + flatten):
+    // q/k/v-проекции в памяти лежат блоками [q(H*D), k(H*D), v(H*D)], поэтому переиндексируем.
+    uint h = ch / (3u * pc.hd);
+    uint r = ch % (3u * pc.hd);
+    uint sub = r / pc.hd;
+    uint d = r % pc.hd;
+    uint raw = sub * pc.HD + h * pc.hd + d;
+    uint km1 = pc.k - 1u;
+    uint tb = ch * km1;
+    float s = aux[pc.cboff + ch];
+    uint wb = pc.cwoff + ch * pc.k;
+    for (uint j = 0; j < km1; j++) s += aux[wb + j] * tail[tb + j];
+    float xv = qkv[raw];
+    s += aux[wb + km1] * xv;
+    for (uint j = 0; j + 1u < km1; j++) tail[tb + j] = tail[tb + j + 1u];
+    if (km1 > 0u) tail[tb + km1 - 1u] = xv;
+    conv[ch] = gelu(s);
+}

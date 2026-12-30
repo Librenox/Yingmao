@@ -1,0 +1,41 @@
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) buffer QKV { float qkv[]; };
+layout(std430, binding = 1) readonly buffer AUX { float aux[]; };
+layout(std430, binding = 2) writeonly buffer KC { float kc[]; };
+layout(std430, binding = 3) writeonly buffer VC { float vc[]; };
+layout(push_constant) uniform PC { uint H; uint KV; uint hd; uint pos; float theta; uint qnoff; uint knoff; float eps; } pc;
+shared float red[64];
+shared float tmp[64];
+void main() {
+    uint g = gl_WorkGroupID.x;
+    uint d = gl_LocalInvocationID.x;
+    uint hd = pc.hd;
+    bool isk = g >= pc.H;
+    uint h = isk ? g - pc.H : g;
+    uint base, woff;
+    if (!isk) { base = g * hd; woff = pc.qnoff; }
+    else { base = pc.H * hd + h * hd; woff = pc.knoff; }
+    float v = qkv[base + d];
+    red[d] = v * v;
+    barrier();
+    for (uint s = 32u; s > 0u; s >>= 1u) {
+        if (d < s) red[d] += red[d + s];
+        barrier();
+    }
+    float r = inversesqrt(red[0] / float(hd) + pc.eps);
+    float x = v * r * aux[woff + d];
+    tmp[d] = x;
+    barrier();
+    uint j = d >> 1u;
+    float partner = tmp[d ^ 1u];
+    float ang = float(pc.pos) * pow(pc.theta, -2.0 * float(j) / float(hd));
+    float c = cos(ang), s = sin(ang);
+    float outv = (d & 1u) == 0u ? (x * c - partner * s) : (partner * s + x * c);
+    qkv[base + d] = outv;
+    if (isk) {
+        uint off = (pc.pos * pc.KV + h) * hd + d;
+        kc[off] = outv;
+        vc[off] = qkv[(pc.H + pc.KV) * hd + h * hd + d];
+    }
+}

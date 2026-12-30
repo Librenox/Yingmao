@@ -1,0 +1,60 @@
+# Yingmao — «Теневой кот»
+
+Лёгкий движок инференса **Kotik Mur** (Librenox) для собственного формата **`.mur` (MurPack)**.
+C++17, без внешних зависимостей, без CUDA: **CPU (AVX2 / AVX-512 / VNNI)** и **Vulkan** (AMD/Intel/NVIDIA).
+
+- 📦 Модели и архитектура: [Librenox/mur](https://github.com/Librenox/mur)
+- 📱 Приложение Android: [Librenox/kotik-mur](https://github.com/Librenox/kotik-mur)
+
+## Возможности
+
+- Формат `.mur` (MurPack v1): один файл — веса + токенизатор (byte-BPE 65 536), q8_0 (блок 32 int8 + f16 scale), f16, f32, bf16.
+- Архитектура Mur: GLA + GQA, RMSNorm, RoPE, QK-norm, SwiGLU, n-gram PLE, MTP-голова.
+- Режимы: `--gpu` (Vulkan), `--gpu-full`, CPU по умолчанию; `--q8`, `--q4`, `--f32`.
+- CLI-генерация, встроенный веб-чат (`--serve PORT`, тёмный интерфейс) и OpenAI-совместимый API:
+  `/v1/models`, `/v1/completions`, `/v1/chat/completions`, `/health`, `/props`.
+- В веб-чате: если модель совместима с Википедией (в имени `sft`/`kotik`/`wiki` или `YINGMAO_WIKI_CAPABLE=1`),
+  в «Настройках» появляются два переключателя — **«Включить интернет»** и **«Включить Википедию»**,
+  по умолчанию оба выключены.
+
+## Сборка
+
+```bash
+cmake -S . -B build -DYINGMAO_VULKAN=ON
+cmake --build build -j
+```
+
+Нужны: компилятор C++17, CMake ≥ 3.16, опционально Vulkan headers + libvulkan (для GPU).
+Без Vulkan собирается CPU-версия.
+
+## Запуск
+
+```bash
+# CLI
+./build/yingmao -m mur-1b-sft-v5-q8.mur -p "Привет!" -n 64 --threads 4 --temp 0.7
+
+# Веб-чат + API
+./build/yingmao -m mur-1b-sft-v5-q8.mur --serve 8080 --threads 4
+
+curl http://127.0.0.1:8080/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"mur","messages":[{"role":"user","content":"Привет!"}],"max_tokens":64}'
+```
+
+Флаги: `--gpu`, `--gpu-full`, `--q8`, `--q4`, `--f32`, `--threads N`, `--serve PORT`, `--greedy`, `--seed N`.
+Переменные: `YINGMAO_THREADS`, `YINGMAO_ISA=scalar|avx2|vnni|avx512`, `YINGMAO_CTX`, `YINGMAO_WIKI_CAPABLE=0|1`.
+
+## Где взять модель
+
+Веса `.mur` (q8):
+- Mur-1B SFT v5 — https://www.kaggle.com/datasets/mrkashak/mur-1b-sft-v5-q8-mur
+- Mur-150M — см. [Librenox/mur](https://github.com/Librenox/mur)
+
+## Участие ИИ
+
+Проект разрабатывается командой **Librenox** при участии ИИ-ассистента **Котик** (OpenCode / DeepSeek):
+код, документация, тесты и обучение — быстрее и без ошибок.
+
+## Лицензия
+
+Код движка — **MIT** (см. `LICENSE`). Модели и веса — условия Mur (см. репозиторий [Librenox/mur](https://github.com/Librenox/mur)).

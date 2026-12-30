@@ -1,0 +1,44 @@
+#version 450
+// GEMV q4_0: блок 32 = 16 байт (4 uint); младшие тетрады байтов 0..15 -> элементы 0..15,
+// старшие тетрады -> элементы 16..31; значение = (nibble - 8) * scale.
+// Один WG (64 потока) на строку, слитное чтение uint и vec4 x.
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer W { uint w[]; };
+layout(std430, binding = 1) readonly buffer S { float sc[]; };
+layout(std430, binding = 2) readonly buffer X { float x[]; };
+layout(std430, binding = 3) writeonly buffer Y { float y[]; };
+layout(push_constant) uniform PC { uint O; uint I; uint nb; uint pad; } pc;
+shared float red[64];
+
+void main() {
+    uint row = gl_WorkGroupID.x;
+    uint lane = gl_LocalInvocationID.x;
+    uint nb = pc.nb;
+    uint words = pc.I / 8u;
+    uint rowbase = row * words;
+    uint sbase = row * nb;
+    float sum = 0.0;
+    for (uint wi = lane; wi < words; wi += 64u) {
+        uint word = w[rowbase + wi];
+        uint blk = wi / 4u;
+        uint inb = wi % 4u;
+        uint xlo = blk * 32u + inb * 4u;
+        uint xhi = xlo + 16u;
+        vec4 xv = vec4(x[xlo], x[xlo + 1u], x[xlo + 2u], x[xlo + 3u]);
+        vec4 xh = vec4(x[xhi], x[xhi + 1u], x[xhi + 2u], x[xhi + 3u]);
+        vec4 vlo, vhi;
+        for (uint j = 0; j < 4u; j++) {
+            uint bytev = (word >> (8u * j)) & 0xFFu;
+            vlo[j] = float(int(bytev & 0x0Fu) - 8);
+            vhi[j] = float(int((bytev >> 4) & 0x0Fu) - 8);
+        }
+        sum += (dot(vlo, xv) + dot(vhi, xh)) * sc[sbase + blk];
+    }
+    red[lane] = sum;
+    barrier();
+    for (uint s = 32u; s > 0u; s >>= 1u) {
+        if (lane < s) red[lane] += red[lane + s];
+        barrier();
+    }
+    if (lane == 0u) y[row] = red[0];
+}

@@ -1,0 +1,53 @@
+#version 450
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer QKV { float qkv[]; };
+layout(std430, binding = 1) readonly buffer KC { float kc[]; };
+layout(std430, binding = 2) readonly buffer VC { float vc[]; };
+layout(std430, binding = 3) writeonly buffer AO { float ao[]; };
+layout(push_constant) uniform PC { uint H; uint KV; uint hd; uint rep; uint T; float scale; uint pad0; uint pad1; } pc;
+shared float probs[4096];
+shared float qsh[64];
+shared float red[64];
+void main() {
+    uint g = gl_WorkGroupID.x;
+    uint lane = gl_LocalInvocationID.x;
+    uint hd = pc.hd;
+    uint kvh = g / pc.rep;
+    qsh[lane] = qkv[g * hd + lane];
+    barrier();
+    uint T = pc.T;
+    float mx = -1e30;
+    for (uint t = lane; t < T; t += 64u) {
+        uint kbase = (t * pc.KV + kvh) * hd;
+        float s = 0.0;
+        for (uint i = 0; i < hd; i++) s += qsh[i] * kc[kbase + i];
+        s *= pc.scale;
+        probs[t] = s;
+        if (s > mx) mx = s;
+    }
+    red[lane] = mx;
+    barrier();
+    for (uint s = 32u; s > 0u; s >>= 1u) {
+        if (lane < s) red[lane] = max(red[lane], red[lane + s]);
+        barrier();
+    }
+    float m = red[0];
+    float ls = 0.0;
+    for (uint t = lane; t < T; t += 64u) {
+        float e = exp(probs[t] - m);
+        probs[t] = e;
+        ls += e;
+    }
+    red[lane] = ls;
+    barrier();
+    for (uint s = 32u; s > 0u; s >>= 1u) {
+        if (lane < s) red[lane] += red[lane + s];
+        barrier();
+    }
+    float inv = 1.0 / red[0];
+    for (uint t = lane; t < T; t += 64u) probs[t] *= inv;
+    barrier();
+    float acc = 0.0;
+    for (uint t = 0; t < T; t++) acc += probs[t] * vc[(t * pc.KV + kvh) * hd + lane];
+    ao[g * hd + lane] = acc;
+}

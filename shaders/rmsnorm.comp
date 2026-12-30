@@ -1,0 +1,20 @@
+#version 450
+layout(local_size_x = 256) in;
+layout(std430, binding = 0) readonly buffer IN { float x[]; };
+layout(std430, binding = 1) readonly buffer W { float w[]; };
+layout(std430, binding = 2) writeonly buffer OUT { float y[]; };
+layout(push_constant) uniform PC { uint woff; uint D; float eps; uint pad; } pc;
+shared float red[256];
+void main() {
+    uint t = gl_LocalInvocationID.x;
+    float ss = 0.0;
+    for (uint i = t; i < pc.D; i += 256u) { float v = x[i]; ss += v * v; }
+    red[t] = ss;
+    barrier();
+    for (uint s = 128u; s > 0u; s >>= 1u) {
+        if (t < s) red[t] += red[t + s];
+        barrier();
+    }
+    float r = inversesqrt(red[0] / float(pc.D) + pc.eps);
+    for (uint i = t; i < pc.D; i += 256u) y[i] = x[i] * r * w[pc.woff + i];
+}
