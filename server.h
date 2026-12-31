@@ -589,7 +589,6 @@ struct Server {
                 {
                     std::string hint = ym::calc_hint_for(last_user);
                     if (!hint.empty()) prompt += "<|im_start|>system\nКалькулятор: " + hint + ".<|im_end|>\n";
-                    prompt += "<|im_start|>system\nСегодня: " + ym::calc_today_str() + ".<|im_end|>\n";
                 }
                 prompt += "<|im_start|>assistant\n";
             } else {
@@ -602,7 +601,6 @@ struct Server {
                 else if (pr->type == JVal::ARR && !pr->arr.empty()) prompt = pr->arr[0].s();
                 std::string hint = ym::calc_hint_for(prompt);
                 if (!hint.empty()) prompt += "\nКалькулятор: " + hint + "\n";
-                prompt += "\nСегодня: " + ym::calc_today_str() + ".\n";
             }
             GenParams p;
             if (body.has("max_tokens")) p.max_tokens = (int)body.at("max_tokens").i();

@@ -126,7 +126,6 @@ int main(int argc, char** argv) {
             std::string hint = ym::calc_hint_for(prompt);
             std::string sys;
             if (!hint.empty()) sys += "<|im_start|>system\nКалькулятор: " + hint + ".<|im_end|>\n";
-            sys += "<|im_start|>system\nСегодня: " + ym::calc_today_str() + ".<|im_end|>\n";
             const std::string atag = "<|im_start|>assistant\n";
             size_t ap = prompt.rfind(atag);
             if (ap != std::string::npos) prompt.insert(ap, sys);
