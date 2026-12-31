@@ -266,8 +266,9 @@ inline std::string calc_today_str() {
 inline std::string calc_date_answer(const std::string& text) {
     std::string t = calc_lower(text);
     auto has = [&](const char* x){ return t.find(x) != std::string::npos; };
-    bool askDate = has("сегодня дата") || has("сегодняшняя дата") || has("какая дата") || has("какое сегодня число") ||
-                   has("сегодня число") || has("какое число") || has("сегодня день") || has("день недели") || has("какой сегодня день");
+    bool aboutRelease = has("выход") || has("релиз") || has("рождения") || has("выпуск") || has("вышла") || has("вышел");
+    bool askDate = !aboutRelease && (has("сегодня дата") || has("сегодняшняя дата") || has("какая дата") || has("какое сегодня число") ||
+                   has("сегодня число") || has("какое число") || has("сегодня день") || has("день недели") || has("какой сегодня день"));
     bool askYear = has("сейчас год") || has("сегодня год") || has("какой год") || has("какой сейчас год") || has("текущий год");
     bool askTime = has("который час") || has("сколько времени") || has("текущее время");
     if (!askDate && !askYear && !askTime) return "";
