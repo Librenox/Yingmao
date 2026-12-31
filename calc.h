@@ -9,6 +9,7 @@
 #include <vector>
 #include <regex>
 #include <utility>
+#include <ctime>
 
 namespace ym {
 
@@ -248,6 +249,41 @@ inline std::string calc_unit_display(const std::string& raw) {
     if (has("мб")||has("мегабайт")||u=="mb"||u=="mib") return "МБ";
     if (has("гб")||has("гигабайт")||u=="gb"||u=="gib") return "ГБ";
     return raw;
+}
+
+
+inline std::string calc_today_str() {
+    time_t t = time(nullptr);
+    struct tm tmv;
+    localtime_r(&t, &tmv);
+    static const char* months[] = {"января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"};
+    char buf[80];
+    std::snprintf(buf, sizeof(buf), "%d %s %d, %02d:%02d", tmv.tm_mday, months[(tmv.tm_mon + 12) % 12], tmv.tm_year + 1900, tmv.tm_hour, tmv.tm_min);
+    return buf;
+}
+
+
+inline std::string calc_date_answer(const std::string& text) {
+    std::string t = calc_lower(text);
+    auto has = [&](const char* x){ return t.find(x) != std::string::npos; };
+    bool askDate = has("сегодня дата") || has("сегодняшняя дата") || has("какая дата") || has("какое сегодня число") ||
+                   has("сегодня число") || has("какое число") || has("сегодня день") || has("день недели") || has("какой сегодня день");
+    bool askYear = has("сейчас год") || has("сегодня год") || has("какой год") || has("какой сейчас год") || has("текущий год");
+    bool askTime = has("который час") || has("сколько времени") || has("текущее время");
+    if (!askDate && !askYear && !askTime) return "";
+    time_t tt = time(nullptr);
+    struct tm tmv; localtime_r(&tt, &tmv);
+    static const char* months[] = {"января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"};
+    static const char* days[] = {"воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"};
+    int y = tmv.tm_year + 1900;
+    char buf[160];
+    if (askTime && !askDate && !askYear)
+        std::snprintf(buf, sizeof(buf), "Сейчас %02d:%02d.", tmv.tm_hour, tmv.tm_min);
+    else if (askYear && !askDate)
+        std::snprintf(buf, sizeof(buf), "Сейчас %d год.", y);
+    else
+        std::snprintf(buf, sizeof(buf), "Сегодня %d %s %d года, %s.", tmv.tm_mday, months[(tmv.tm_mon + 12) % 12], y, days[(tmv.tm_wday + 7) % 7]);
+    return buf;
 }
 
 // Авто-подсказка для промпта: "17*23 = 391" или "15 км = 15000 м".

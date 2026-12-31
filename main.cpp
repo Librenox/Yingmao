@@ -124,13 +124,13 @@ int main(int argc, char** argv) {
 
         {
             std::string hint = ym::calc_hint_for(prompt);
-            if (!hint.empty()) {
-                const std::string atag = "<|im_start|>assistant\n";
-                size_t ap = prompt.rfind(atag);
-                if (ap != std::string::npos)
-                    prompt.insert(ap, "<|im_start|>system\nКалькулятор: " + hint + ".<|im_end|>\n");
-                else prompt += "\nКалькулятор: " + hint + "\n";
-            }
+            std::string sys;
+            if (!hint.empty()) sys += "<|im_start|>system\nКалькулятор: " + hint + ".<|im_end|>\n";
+            sys += "<|im_start|>system\nСегодня: " + ym::calc_today_str() + ".<|im_end|>\n";
+            const std::string atag = "<|im_start|>assistant\n";
+            size_t ap = prompt.rfind(atag);
+            if (ap != std::string::npos) prompt.insert(ap, sys);
+            else prompt += "\n" + sys;
         }
         std::vector<int> ids;
         if (!ids_str.empty()) ids = parse_ids(ids_str);
@@ -236,6 +236,7 @@ int main(int argc, char** argv) {
                      generated / std::max(dec_s, 1e-9), dec_s / std::max(generated, 1) * 1000.0);
 
         std::string text = ym::calc_apply(tok.decode(out, true));
+        { std::string da = ym::calc_date_answer(prompt); if (!da.empty()) text = da; }
         std::printf("промпт: %s\nтокены промпта: ", prompt.c_str());
         for (int id : prompt_ids) std::printf("%d ", id);
         std::printf("\n---\n%s\n", text.c_str());

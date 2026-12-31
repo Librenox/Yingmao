@@ -336,6 +336,7 @@ struct Server {
         double prps = (double)(int)prompt_ids.size() / std::max(pre_s, 1e-9);
         int n_prompt = (int)prompt_ids.size();
         std::string text = stream ? sent : ym::calc_apply(tok->decode(out, true));
+        if (!stream) { std::string da = ym::calc_date_answer(prompt); if (!da.empty()) text = da; }
         std::string fr = finish == 1 ? "stop" : "length";
         if (stream) {
             std::string done_id = "chatcmpl-" + std::to_string((long long)(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -584,6 +585,7 @@ struct Server {
                 {
                     std::string hint = ym::calc_hint_for(last_user);
                     if (!hint.empty()) prompt += "<|im_start|>system\nКалькулятор: " + hint + ".<|im_end|>\n";
+                    prompt += "<|im_start|>system\nСегодня: " + ym::calc_today_str() + ".<|im_end|>\n";
                 }
                 prompt += "<|im_start|>assistant\n";
             } else {
@@ -596,6 +598,7 @@ struct Server {
                 else if (pr->type == JVal::ARR && !pr->arr.empty()) prompt = pr->arr[0].s();
                 std::string hint = ym::calc_hint_for(prompt);
                 if (!hint.empty()) prompt += "\nКалькулятор: " + hint + "\n";
+                prompt += "\nСегодня: " + ym::calc_today_str() + ".\n";
             }
             GenParams p;
             if (body.has("max_tokens")) p.max_tokens = (int)body.at("max_tokens").i();
