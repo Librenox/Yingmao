@@ -16,6 +16,7 @@
 #include "murpack.h"
 #include "tokenizer.h"
 #include "server.h"
+#include "calc.h"
 
 static std::vector<int> parse_ids(const std::string& s) {
     std::vector<int> out;
@@ -224,7 +225,7 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "[генерация] %d токенов за %.2f с (%.2f ток/с, %.0f мс/ток)\n", generated, dec_s,
                      generated / std::max(dec_s, 1e-9), dec_s / std::max(generated, 1) * 1000.0);
 
-        std::string text = tok.decode(out, true);
+        std::string text = ym::calc_apply(tok.decode(out, true));
         std::printf("промпт: %s\nтокены промпта: ", prompt.c_str());
         for (int id : prompt_ids) std::printf("%d ", id);
         std::printf("\n---\n%s\n", text.c_str());

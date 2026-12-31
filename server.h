@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "json.h"
+#include "calc.h"
 #include "model.h"
 #include "tokenizer.h"
 #include "webui.h"
@@ -334,7 +335,7 @@ struct Server {
         double pps = n_out > 0 ? (double)n_out / std::max(dec_s, 1e-9) : 0.0;
         double prps = (double)(int)prompt_ids.size() / std::max(pre_s, 1e-9);
         int n_prompt = (int)prompt_ids.size();
-        std::string text = stream ? sent : tok->decode(out, true);
+        std::string text = stream ? sent : ym::calc_apply(tok->decode(out, true));
         std::string fr = finish == 1 ? "stop" : "length";
         if (stream) {
             std::string done_id = "chatcmpl-" + std::to_string((long long)(std::chrono::steady_clock::now().time_since_epoch().count()));
@@ -537,6 +538,19 @@ struct Server {
             char rb[256];
             std::snprintf(rb, sizeof(rb), "{\"status\":\"ok\",\"model\":\"%s\",\"load_s\":%.2f}", json_escape(model_id).c_str(), ls);
             send_json(fd, 200, rb);
+            return;
+        }
+        if (req.method == "POST" && req.path == "/v1/calc") {
+            std::string expr;
+            try {
+                JVal body = parse_json(req.body);
+                if (body.has("expr")) expr = body.at("expr").s();
+                else if (body.has("expression")) expr = body.at("expression").s();
+            } catch (...) {}
+            std::string val;
+            std::string res = ym::calc_eval(expr, &val);
+            if (res.empty()) send_json(fd, 400, "{\"error\":{\"message\":\"invalid expression\",\"type\":\"invalid_request_error\"}}");
+            else send_json(fd, 200, "{\"expr\":\"" + json_escape(expr) + "\",\"value\":\"" + json_escape(val) + "\"}");
             return;
         }
         if (req.method == "POST" && (req.path == "/v1/completions" || req.path == "/v1/chat/completions")) {
