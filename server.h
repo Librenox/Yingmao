@@ -336,7 +336,11 @@ struct Server {
         double prps = (double)(int)prompt_ids.size() / std::max(pre_s, 1e-9);
         int n_prompt = (int)prompt_ids.size();
         std::string text = stream ? sent : ym::calc_apply(tok->decode(out, true));
-        if (!stream) { std::string da = ym::calc_date_answer(prompt); if (!da.empty()) text = da; }
+        if (!stream) {
+            std::string da = ym::calc_date_answer(prompt);
+            if (!da.empty()) text = da;
+            else { std::string ch = ym::calc_hint_for(prompt); if (!ch.empty()) text = ch + "."; }
+        }
         std::string fr = finish == 1 ? "stop" : "length";
         if (stream) {
             std::string done_id = "chatcmpl-" + std::to_string((long long)(std::chrono::steady_clock::now().time_since_epoch().count()));

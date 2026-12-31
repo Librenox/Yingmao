@@ -291,7 +291,7 @@ inline std::string calc_date_answer(const std::string& text) {
 inline std::string calc_hint_for(const std::string& text) {
     // единицы
     {
-        std::regex re(R"regex((-?\d+(?:[.,]\d+)?)\s*([^\s\d,.;?!]+)\s*(?:в|во|to)\s*([^\s\d,.;?!]+))regex", std::regex::icase);
+        std::regex re(R"regex((-?\d+(?:[.,]\d+)?)\s*([^\s\d,.;?!<]+)\s*(?:в|во|to)\s*([^\s\d,.;?!<]+))regex", std::regex::icase);
         std::smatch m;
         if (std::regex_search(text, m, re)) {
             double num = 0.0;
