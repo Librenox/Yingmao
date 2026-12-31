@@ -122,6 +122,16 @@ int main(int argc, char** argv) {
             return 0;
         }
 
+        {
+            std::string hint = ym::calc_hint_for(prompt);
+            if (!hint.empty()) {
+                const std::string atag = "<|im_start|>assistant\n";
+                size_t ap = prompt.rfind(atag);
+                if (ap != std::string::npos)
+                    prompt.insert(ap, "<|im_start|>system\nКалькулятор: " + hint + ".<|im_end|>\n");
+                else prompt += "\nКалькулятор: " + hint + "\n";
+            }
+        }
         std::vector<int> ids;
         if (!ids_str.empty()) ids = parse_ids(ids_str);
         else ids = tok.encode(prompt, true);

@@ -562,7 +562,7 @@ struct Server {
                 send_json(fd, 400, "{\"error\":{\"message\":\"" + json_escape(e.what()) + "\",\"type\":\"invalid_request_error\"}}");
                 return;
             }
-            std::string prompt;
+            std::string prompt, last_user;
             if (chat) {
                 const JVal* msgs = body.get("messages");
                 if (!msgs || msgs->type != JVal::ARR) {
@@ -578,7 +578,12 @@ struct Server {
                         for (const auto& part : c->arr)
                             if (part.has("text")) content += part.at("text").s();
                     }
+                    if (role == "user") last_user = content;
                     prompt += "<|im_start|>" + role + "\n" + content + "<|im_end|>\n";
+                }
+                {
+                    std::string hint = ym::calc_hint_for(last_user);
+                    if (!hint.empty()) prompt += "<|im_start|>system\nКалькулятор: " + hint + ".<|im_end|>\n";
                 }
                 prompt += "<|im_start|>assistant\n";
             } else {
@@ -589,6 +594,8 @@ struct Server {
                 }
                 if (pr->type == JVal::STR) prompt = pr->s();
                 else if (pr->type == JVal::ARR && !pr->arr.empty()) prompt = pr->arr[0].s();
+                std::string hint = ym::calc_hint_for(prompt);
+                if (!hint.empty()) prompt += "\nКалькулятор: " + hint + "\n";
             }
             GenParams p;
             if (body.has("max_tokens")) p.max_tokens = (int)body.at("max_tokens").i();
