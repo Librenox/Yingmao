@@ -2,7 +2,7 @@
 
 «Теневой кот» (Yingmao) — лёгкий C++17-движок инференса моделей **Kotik Mur** для собственного формата
 **`.mur` (MurPack)**. Без внешних зависимостей и без CUDA: CPU (AVX2/FMA, AVX-512, AVX-VNNI) и Vulkan
-(AMD/Intel/NVIDIA, проверено на AMD RDNA2/RADV). Схема ниже построена по фактическим исходникам
+(AMD/Intel/NVIDIA, проверено на AMD Vulkan/RADV). Схема ниже построена по фактическим исходникам
 репозитория (`main.cpp`, `model.h`, `murpack.h`, `tokenizer.h`, `cpu.h`, `vulkan_backend.h`,
 `server.h`, `calc.h`, `webui.h`, `shaders/`).
 
@@ -61,7 +61,7 @@ flowchart TD
 
 | Направление | Реализовано | Примечание |
 |---|---|---|
-| **CPU** | AVX2+FMA, AVX-512, AVX-512·VNNI, AVX-VNNI (авто-выбор ISA, `YINGMAO_ISA`), пул потоков | AVX-512/VNNI-ядра готовы, на i3-12100F работает AVX2-путь |
+| **CPU** | AVX2+FMA, AVX-512, AVX-512·VNNI, AVX-VNNI (авто-выбор ISA, `YINGMAO_ISA`), пул потоков | AVX-512/VNNI-ядра готовы, на тестовом CPU работает AVX2-путь |
 | **Vulkan** | GEMV q8/q4/f32, fused qkv и w1/w3, шейдеры в `shaders/`, `shaders_spv.h` | `--gpu` — гибрид (крупные matvec), `--gpu-full` — все слои/внимание/GLA/нормы/логиты на GPU; контекст 8192 по умолчанию (до 32768 через `YINGMAO_CTX`) |
 | **Квантование** | f32, f16, bf16, q8_0 (блок 32 int8 + f16 scales), q4 (блок 32, экспериментально) | q8_0 читается из `.mur` напрямую (mmap, без переквантования) |
 | **Формат** | MurPack v1 `.mur`: конфиг + тензоры + BPE-токенизатор в одном файле | `convert_mur_to_murpack.py` / `export_ckpt_to_murpack.py` — в репозитории Kotik-Mur |
@@ -74,7 +74,7 @@ flowchart TD
 Реализовано и проверено:
 - загрузка `.mur` (mmap), byte-BPE 65 536, forward GLA + GQA, сверка логитов с PyTorch Mur-150M (max|diff| 6e-5, корреляция 1.000000);
 - CPU-бэкенд (q8/q4/f32), батчевый префилл dense (q8-ядро на 4 токена);
-- Vulkan-бэкенд: `--gpu`, `--gpu-full` (RDNA2/RADV), 23 теста на GPU без ошибок;
+- Vulkan-бэкенд: `--gpu`, `--gpu-full` (Vulkan/RADV), 23 теста на GPU без ошибок;
 - HTTP/OpenAI-совместимый API + SSE, встроенный веб-чат, калькулятор/единицы, дата/время;
 - MoE-загрузка (ленивые эксперты `q8_view`) и батчевый префилл MoE (роутер по токенам, группировка по экспертам).
 
