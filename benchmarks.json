@@ -1,0 +1,9 @@
+[
+  {"model": "Mur-150M q8", "device": "CPU i3-12100F (8 потоков)", "tok_s": 199, "kind": "generate", "note": "замер из README_full.md; диапазон 188–199"},
+  {"model": "Mur-150M q4 (эксперим.)", "device": "CPU i3-12100F (8 потоков)", "tok_s": 220, "kind": "generate"},
+  {"model": "Mur-150M f32", "device": "CPU i3-12100F (8 потоков)", "tok_s": 69, "kind": "generate"},
+  {"model": "Mur-150M q8", "device": "Vulkan full-GPU (AMD RX 6700 XT, RDNA2/RADV)", "tok_s": 508, "kind": "generate", "note": "README_full.md: 508 против 195 на CPU AVX2"},
+  {"model": "Mur-1B q8", "device": "CPU i3-12100F (8 потоков)", "tok_s": 35, "kind": "generate", "note": "диапазон 33–37; префилл 96–100 ток/с (не смешивать с генерацией)"},
+  {"model": "Mur-1B q4 (эксперим.)", "device": "CPU i3-12100F (8 потоков)", "tok_s": 45, "kind": "generate"},
+  {"model": "Mur-1B f32", "device": "CPU i3-12100F (8 потоков)", "tok_s": 11, "kind": "generate"}
+]
